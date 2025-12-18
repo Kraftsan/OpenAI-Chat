@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>ChatGPT Web</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: auto; }
+        #chat { border: 1px solid #ccc; padding: 10px; height: 400px; overflow-y: auto; }
+        .user { color: blue; }
+        .bot { color: green; }
+    </style>
+</head>
+<body>
+
+<h2>Чат</h2>
+<div id="chat"></div>
+
+<input id="input" placeholder="Напишите сообщение..." style="width:80%">
+<button onclick="send()">Отправить</button>
+
+<script>
+let history = [];
+
+async function send() {
+    const input = document.getElementById("input");
+    const text = input.value;
+    if (!text) return;
+
+    addMessage("Вы", text, "user");
+    input.value = "";
+
+    try {
+        const response = await fetch("http://127.0.0.1:8000/chat", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({
+                message: text,
+                history: history
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            addMessage("Ошибка", data.detail, "error");
+            return;
+        }
+
+        history = data.new_history;
+        addMessage("Бот", data.answer, "bot");
+
+    } catch (e) {
+        addMessage("Ошибка", "Сервер недоступен", "error");
+    }
+}
+
+
+function addMessage(author, text, cls) {
+    const chat = document.getElementById("chat");
+    chat.innerHTML += `<div class="${cls}"><b>${author}:</b> ${text}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+}
+</script>
+<style>
+.error {
+    color: red;
+    font-weight: bold;
+}
+</style>
+</body>
+</html>
